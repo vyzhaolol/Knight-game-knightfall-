@@ -1,0 +1,59 @@
+{
+  "name": "the-last-walk-knightfall",
+  "version": "1.0.0",
+  "description": "THE LAST WALK — KNIGHTFALL — THE BROKEN CROWN",
+  "main": "main.js",
+  "author": "Knightfall",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
+  "build": {
+    "appId": "com.knightfall.thelastwalk",
+    "productName": "THE LAST WALK - KNIGHTFALL",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "the_last_walk_knightfall_first_person (5).html",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Knightfall-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "THE LAST WALK - KNIGHTFALL"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "vyzhaolol",
+        "repo": "Knight-game-knightfall-",
+        "releaseType": "release"
+      }
+    ]
+  }
+}
