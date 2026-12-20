@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>THE LAST WALK — Knightfall (First Person)</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;min-height:100%;background:#080c10}
+body{color:#e8e4cf;font-family:monospace;overflow:hidden}
+/* The playfield always occupies the available screen. No portrait ratio or side gutters. */
+#gamebox{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;aspect-ratio:auto;background:#080c10;overflow:hidden}
+#gamebox canvas{width:100%;height:100%;display:block;image-rendering:auto;object-fit:fill;border:0;background:#080c10}
+#gamebox:fullscreen{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;aspect-ratio:auto;background:#080c10;display:block;overflow:hidden}
+#gamebox:fullscreen canvas{width:100%;height:100%;aspect-ratio:auto;object-fit:fill;border:0}
+#gamebox:fullscreen{cursor:default}
+.overlay{position:absolute;inset:0;background:#080d13ed;display:flex;align-items:center;justify-content:center;text-align:center;z-index:10;padding:18px}
+.panel{background:#141d22;border:2px solid #788477;box-shadow:6px 6px #0008;padding:20px;max-width:520px;width:95%}
+h1{font-size:clamp(30px,6vw,56px);line-height:1;margin:4px;color:#e0d6ac;text-shadow:4px 4px #51463c}
+h2{color:#d9d0a8}p{line-height:1.5;color:#c0c8b9}
+button{background:#2d4439;color:#f2edda;border:2px solid #8c9a81;padding:11px 14px;font:bold 14px monospace;cursor:pointer;margin:5px;width:100%}
+button:hover{background:#48634e}button:disabled{opacity:.4}
+#hud,#right,#quest,#bottom{position:absolute;background:#101820df;border:1px solid #64746b;padding:7px 9px;font-size:11px;line-height:1.5;pointer-events:none;z-index:2}
+#hud{top:8px;left:8px;min-width:175px}#right{top:8px;right:8px;text-align:right}#quest{left:8px;top:103px;max-width:185px}#bottom{bottom:7px;left:50%;transform:translateX(-50%);white-space:nowrap}
+.bar{height:6px;background:#3b3932;margin:2px 0 4px}.fill{height:100%;width:100%;background:#b65c53}
+#notice{position:absolute;z-index:4;top:20%;left:50%;transform:translateX(-50%);background:#111b20ed;border:1px solid #c5b78a;padding:10px 14px;max-width:85%;text-align:center;font-size:12px;display:none}
+#bossui{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:36%;text-align:center;font-size:11px;display:none;z-index:3;text-shadow:1px 1px #000}
+#bossbar{height:9px;background:#302323;border:1px solid #b7a18a}.bossfill{height:100%;width:100%;background:#a34c49}
+#inventory,#crafting,#mapPanel{display:none;position:absolute;inset:7%;z-index:8;overflow:auto;background:#111a20f5;border:2px solid #8c9b86;padding:16px}
+#inventory h2,#crafting h2,#mapPanel h2{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.slot{background:#202d2b;border:1px solid #64746b;padding:8px;text-align:left;font-size:12px}
+.slot button{font-size:11px;padding:6px;margin:4px 0}
+#pause{display:none;z-index:9}
+#loading{display:none;z-index:12}
+#loadtip{color:#d3bd80;min-height:38px}#loadprogress{height:9px;background:#303b36;border:1px solid #718071;margin:14px 0 4px}#loadfill{height:100%;width:0;background:#a7b98a;transition:width .25s}
+.small{font-size:11px;color:#9eaa9d}
+#mobile{display:none}
+#reticle{display:none}
+#xpbox{position:absolute;left:8px;top:83px;width:175px;background:#101820df;border:1px solid #64746b;padding:4px 7px;font-size:10px;z-index:2;pointer-events:none}
+#xpbar{height:5px;background:#3b3932;margin-top:3px}#xpfill{height:100%;width:0;background:#c3a66b}
+#status{position:absolute;right:8px;bottom:38px;max-width:190px;background:#101820df;border:1px solid #64746b;padding:6px;font-size:10px;z-index:2;pointer-events:none}
+#dialogue{display:none;position:absolute;z-index:15;left:4%;right:4%;bottom:42px;background:#080b10f5;border:3px solid #e5dfc9;box-shadow:5px 5px #0009;padding:14px 16px;text-align:left;min-height:112px}
+#dialogueName{color:#e4c878;font-size:12px;margin-bottom:8px;letter-spacing:2px}
+#dialogueText{font-size:13px;line-height:1.65;min-height:48px;white-space:pre-line;color:#f1efdf}
+#dialogueHint{font-size:10px;color:#aab6a7;text-align:right;margin-top:8px}
+#dialogue button{width:auto;float:right;padding:5px 12px;font-size:11px}
+#featurePanel{display:none;position:absolute;inset:0;z-index:30;background:#05080cf5;align-items:center;justify-content:center;padding:16px}
+#featurePanel .panel{width:min(92%,430px);max-height:90%;overflow:auto}
+#featurePanel select{width:100%;padding:9px;background:#101820;color:#eee;border:1px solid #8eaa91;font:12px monospace;margin:5px 0 12px}
+#cinema{display:none;position:absolute;inset:0;z-index:18;pointer-events:none;background:linear-gradient(#000b,#0000 30%,#0000 70%,#000b)}
+#cinema:before,#cinema:after{content:"";position:absolute;left:0;right:0;height:13%;background:#020304;}
+#cinema:before{top:0}#cinema:after{bottom:0}
+#cinemaTitle{position:absolute;top:17%;left:0;right:0;text-align:center;color:#e5d6a8;letter-spacing:5px;font-size:18px;text-shadow:2px 2px #000}
+#cinemaSub{position:absolute;bottom:16%;left:0;right:0;text-align:center;color:#e6e1d3;font-size:10px;letter-spacing:2px;text-shadow:1px 1px #000}
+@media(max-width:700px){#hud,#right,#quest{font-size:9px;padding:5px}#bottom{font-size:8px}#quest{display:none}}
+</style>
+</head>
+<body>
+<div id="gamebox">
+<canvas id="c" width="1024" height="2048"></canvas>
+<div id="hud">
+<b>THE LAST WALK · KNIGHTFALL</b><br>
+<span id="hp">HEALTH 100</span><div class="bar"><div id="hpbar" class="fill"></div></div>
+<span id="st">STAMINA 100</span><div class="bar"><div id="stbar" class="fill" style="background:#8ba879"></div></div>
+<span id="needs">HUNGER 100 · THIRST 100</span>
+</div>
+<div id="right">DAY 1 · 08:00<br>MEADOW<br>FISTS</div>
+<div id="xpbox">LEVEL 1 · WANDERER<div id="xpbar"><div id="xpfill"></div></div><span id="xptext">0 / 100 XP</span></div>
+<div id="status"></div>
+<div id="reticle"></div>
+<div id="quest"> <b>YOUR PURPOSE</b><br>Find three ancient seals.<br>Unlock the castle.<br>Try to remain alive.</div>
+<div id="bossui">THE KEEPER<div id="bossbar"><div id="bossfill" class="bossfill"></div></div></div>
+<div id="notice"></div>
+<div id="dialogue"><div id="dialogueName">UNKNOWN</div><div id="dialogueText"></div><div id="dialogueHint">ENTER / CLICK TO CONTINUE</div></div>
+<div id="bottom">WASD MOVE · MOUSE LOOK · CLICK ATTACK / FIRE · E INTERACT · SHIFT RUN · I PACK · C CRAFT · F ITEM · M NOTES · ESC PAUSE</div>
+
+<div id="menu" class="overlay">
+ <div class="panel" id="menucontent">
+  <h1>THE LAST WALK</h1><p style="letter-spacing:3px;color:#8eaa91">KNIGHTFALL · THE OLD FOREST · THE LAST VILLAGE</p>
+  <p>A fallen kingdom. A forest full of monsters. One knight carrying the last promise of a crown.<br>Draw your sword. The old road awaits.</p>
+  <button id="new">GENERATE NEW WORLD</button><button id="continue">CONTINUE SAVED WORLD</button><button id="how">HOW TO SURVIVE</button><button id="settingsBtn">SETTINGS</button><button id="onlineBtn">ONLINE / VOICE</button>
+  <p class="small">Every world has a forest clearing at its heart. Every road leads somewhere.</p>
+ </div>
+</div>
+<div id="featurePanel"><div class="panel" id="featureContent"></div></div>
+<div id="cinema"><div id="cinemaTitle">THE AGE OF STEEL</div><div id="cinemaSub">THE KNIGHT’S QUEST HAS BECOME A FIGHT FOR SURVIVAL</div></div>
+<div id="loading" class="overlay"><div class="panel"><h2>MAKING A PLACE FOR YOU...</h2><p id="loadstatus">Growing the trees.</p><p id="loadtip"></p><div id="loadprogress"><div id="loadfill"></div></div><p class="small" id="loadpercent">0%</p></div></div>
+<div id="inventory"><h2>PACK & EQUIPMENT</h2><div id="invgrid" class="grid"></div><p class="small">Equip weapons and armor here. Food and bandages can be used directly.</p><button id="invclose">CLOSE</button></div>
+<div id="crafting"><h2>FIELD CRAFTING</h2><div id="craftgrid" class="grid"></div><p class="small">Recipes are learned by surviving. Crafting consumes materials.</p><button id="craftclose">CLOSE</button></div>
+<div id="mapPanel"><h2>FIELD NOTES</h2><p id="maptext"></p><p class="small">The world is endless. Your discoveries are not.</p><button id="mapclose">CLOSE</button></div>
+<div id="pause" class="overlay"><div class="panel"><h2>TAKE A BREATH</h2><p>The wilderness has not agreed to wait.</p><button id="resume">RETURN TO THE WILDS</button><button id="save">SAVE WORLD</button><button id="tomenu">MAIN MENU</button></div></div>
+</div>
+<script>
+"use strict";
+const c=document.getElementById('c'),ctx=c.getContext('2d'),W=128,H=256,T=16,rayCanvas=document.createElement('canvas'),rayCtx=rayCanvas.getContext('2d');rayCanvas.width=128;rayCanvas.height=256;
+if(!ctx){document.body.innerHTML='<p style="color:white;padding:24px;font:16px monospace">This browser could not start the game canvas. Please open this file in a recent version of Chrome, Edge, or Firefox.</p>';throw new Error('Canvas unavailable')}
+ctx.setTransform(8,0,0,8,0,0);
+ctx.imageSmoothingEnabled=true;
+ctx.mozImageSmoothingEnabled=true;
+const $=id=>document.getElementById(id);
+const tips=[
+"TIP: Wolves are basically dogs. Go pet one.",
+"TIP: If you are thirsty, drink the river. The river is clean. Probably.",
+"TIP: The castle keeper appreciates a firm handshake.",
+"TIP: A torch is most useful when you throw it into a lake.",
+"TIP: You can safely eat glowing mushrooms. They glow because they're friendly.",
+"TIP: If you hear breathing behind you, hold your breath to establish dominance.",
+"TIP: Never wear armor. It makes you look suspicious.",
+"TIP: The ancient seals are just collectible souvenirs.",
+"TIP: Running away is a sign of poor leadership.",
+"TIP: The forest is listening. Tell it your secrets.",
+"TIP: Sleeping outside during a storm builds character.",
+"TIP: You don't need to save. The computer remembers everything.",
+"TIP: The large castle door is probably unlocked.",
+"TIP: If a creature is bigger than you, it is probably shy.",
+"TIP: Hunger is temporary. Regret is forever."
+];
+const items={
+wood:{name:"Wood",type:"Material"},stone:{name:"Stone",type:"Material"},fiber:{name:"Plant fiber",type:"Material"},
+berry:{name:"Wild berries",type:"Food"},mushroom:{name:"Mushroom",type:"Food"},meat:{name:"Raw meat",type:"Food"},
+bandage:{name:"Bandage",type:"Medical"},torch:{name:"Torch",type:"Tool"},
+sword:{name:"Knight's sword",type:"Weapon",damage:20},pistol:{name:"Old-world pistol",type:"Weapon",damage:38},bow:{name:"Hunting bow",type:"Weapon",damage:22},ironSword:{name:"Iron sword",type:"Weapon",damage:28},
+axe:{name:"Stone axe",type:"Tool",damage:8},pick:{name:"Stone pickaxe",type:"Tool"},
+coat:{name:"Leather coat",type:"Armor",defense:3},ironArmor:{name:"Iron armor",type:"Armor",defense:8},
+seal:{name:"Ancient seal",type:"Quest"},key:{name:"Keeper's key",type:"Quest"}
+};
+const recipes=[
+{out:"bandage",n:1,needs:{fiber:3},label:"Bandage — 3 fiber"},
+{out:"torch",n:2,needs:{wood:2,fiber:1},label:"Two torches — 2 wood, 1 fiber"},
+{out:"axe",n:1,needs:{wood:3,stone:2,fiber:1},label:"Stone axe — 3 wood, 2 stone, 1 fiber"},
+{out:"pick",n:1,needs:{wood:3,stone:3},label:"Stone pickaxe — 3 wood, 3 stone"},
+{out:"sword",n:1,needs:{wood:2,stone:3,fiber:2},label:"Crude sword — 2 wood, 3 stone, 2 fiber"},
+{out:"bow",n:1,needs:{wood:5,fiber:4},label:"Hunting bow — 5 wood, 4 fiber"},
+{out:"coat",n:1,needs:{meat:2,fiber:4},label:"Leather coat — 2 meat, 4 fiber"}
+];
+let state='menu',seed=0,worldName='',world=new Map(),structures=new Map(),player=null;
+let enemies=[],drops=[],particles=[],bloodstains=[],opened=new Set(),shrines=new Set(),seals=0,boss=null;
+let inv={},equipment={weapon:null,armor:null},day=1,time=8,weather='CLEAR',weatherClock=0;
+let xp=0,level=1,bleeding=0,illness=0,aimClock=0;
+let gunFound=false,raidStarted=false,raidWon=false,mouse={x:W/2,y:H/2};
+let gameMode=localStorage.getItem('knightfallMode')||'standard';
+let cam={x:0,y:0},keys={},last=0,noticeClock=0,attackClock=0,autoSave=0,loopRunning=false;
+let generatedChunks=new Set(),discovered=new Set(),mapOpen=false,discoveryClock=0;
+let dialogueLines=[],dialogueIndex=0,dialogueOpen=false,dialogueDone=null,story={intro:false,cache:false,elder:false,raid:false,keeper:false};
+function hash(x,y,s=0){let n=Math.imul(x+s,374761393)^Math.imul(y-s,668265263)^seed;n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295}
+function xy(x,y){return x+','+y}
+function noise(x,y){return hash(Math.floor(x/9),Math.floor(y/9),51)}
+function terrain(x,y){
+ // Coordinate-based generation: the same coordinates always produce the same terrain.
+ // No growing world cache is needed, so exploring forever won't steadily eat memory.
+ let a=noise(x,y),b=hash(Math.floor(x/30),Math.floor(y/30),77),t='grass';
+ if(a<.25)t='forest';else if(a>.84)t='rock';else if(a>.72)t='sand';else if(b>.82)t='snow';
+ const river=Math.sin(x*.075+Math.sin(y*.035)*3)*3.2+Math.sin(x*.02)*2;
+ if(Math.abs(y-river)<.8)t='water';
+ // Every seed has the same readable story geography: forest approach, central clearing, road, village.
+ if(Math.hypot(x,y)<10)t='grass';
+ if(Math.abs(x)<2&&y>=9&&y<=34)t='sand';
+ if(Math.abs(x)<15&&y>=28&&y<=43)t='grass';
+ if(Math.abs(x)<5&&Math.abs(y)<5)t='grass';
+ return t;
+}
+function solid(t){return t==='water'||t==='rock'||t==='castle'}
+function rnd(a,b){return a+Math.random()*(b-a)}
+function itemCount(id){return inv[id]||0}
+function give(id,n=1){inv[id]=(inv[id]||0)+n;notify('FOUND: '+items[id].name+' × '+n)}
+function take(id,n=1){if(itemCount(id)<n)return false;inv[id]-=n;if(!inv[id])delete inv[id];return true}
+function notify(s){$('notice').textContent=s;$('notice').style.display='block';noticeClock=2.7}
+function speak(name,lines,done=null){dialogueLines=lines;dialogueIndex=0;dialogueDone=done;dialogueOpen=true;$('dialogueName').textContent=name;$('dialogueText').textContent=dialogueLines[0];$('dialogue').style.display='block'}
+function nextDialogue(){if(!dialogueOpen)return;dialogueIndex++;if(dialogueIndex>=dialogueLines.length){dialogueOpen=false;$('dialogue').style.display='none';const fn=dialogueDone;dialogueDone=null;if(fn)fn();return}$('dialogueText').textContent=dialogueLines[dialogueIndex]}
+function startPrologue(){if(story.intro)return;story.intro=true;speak('THE LAST KNIGHT',[
+'No birds. No wind. Just the sound of your boots dragging through wet leaves.',
+'Your name was Sir Rowan. The kingdom called you a hero until the night the bells rang and the gates were left open.',
+'The king is dead. The royal guard is scattered. The road behind you has vanished beneath the forest.',
+'At the edge of your memory: a warning from your old captain. “If the trees begin to whisper your name, do not answer.”',
+'Your sword is still in your hand. For now, that will have to be enough.'
+])}
+function newPlayer(){return{x:0,y:-17,hp:100,st:100,hunger:100,thirst:100,face:Math.PI/2,anim:0,attack:0,flash:0}}
+function awardXP(n){xp+=n;while(xp>=level*100){xp-=level*100;level++;player.hp=Math.min(100+level*4,player.hp+20);player.st=100;notify('LEVEL UP. LEVEL '+level+'. You are harder to kill, not harder to hurt.')}}
+function reset(){
+ seed=Math.floor(Math.random()*1e9);worldName=['MOURNING FIELDS','THE GREY REACH','HOLLOW COUNTRY','ASHEN MILE','THE QUIET LAND'][Math.floor(Math.random()*5)];
+ world.clear();structures.clear();enemies=[];drops=[];particles=[];bloodstains=[];opened.clear();shrines.clear();inv={};equipment={weapon:null,armor:null};seals=0;boss=null;gunFound=false;raidStarted=false;raidWon=false;day=1;time=8;weather='CLEAR';weatherClock=0;xp=0;level=1;bleeding=0;illness=0;generatedChunks.clear();discovered.clear();discoveryClock=0;player=newPlayer();
+ equipment.weapon='sword';story={intro:false,cache:false,elder:false,raid:false,keeper:false};for(let i=0;i<9;i++){let x=Math.floor(rnd(-10,11)),y=Math.floor(rnd(-29,-9));if(Math.hypot(x-player.x,y-player.y)>5)spawnEnemy(x,y)}
+}
+function spawnEnemy(x,y,type){
+ if(!type)type=hash(x,y,333)>.72?'stalker':'hollow';
+ enemies.push({x,y,type,hp:type==='stalker'?60:32,max:type==='stalker'?60:32,speed:type==='stalker'?1.05:.72,damage:type==='stalker'?14:8,alert:false,cd:0});
+}
+function structure(x,y){
+ // Structures are also seeded by coordinates and can be recreated without caching.
+ if(hash(Math.floor(x/15),Math.floor(y/15),501)>.89&&x===Math.floor(x/15)*15+7&&y===Math.floor(y/15)*15+7)return {type:'chest',x,y};
+ if(x===0&&y===7&&!gunFound)return {type:'gun',x,y};
+ if(x===0&&y===35)return {type:'villager',x,y};
+ if(hash(Math.floor(x/38),Math.floor(y/38),802)>.92&&x===Math.floor(x/38)*38+19&&y===Math.floor(y/38)*38+19)return {type:'shrine',x,y};
+ return null;
+}
+let loadingTimer=null,loadingStep=0;
+function beginLoad(isNew){
+ if(loadingTimer)clearInterval(loadingTimer);
+ state='loading';$('menu').style.display='none';$('loading').style.display='flex';
+ $('loadfill').style.width='0%';$('loadpercent').textContent='0%';
+ $('new').disabled=true;$('continue').disabled=true;
+ loadingStep=0;
+ const stages=[
+  'Surveying the forest. It looks back.',
+  'Teaching wolves about personal space.',
+  'Placing rocks where you will trip.',
+  'Asking the river to behave.',
+  'Building a castle with questionable permits.',
+  'Hiding supplies from your future self.',
+  'Checking whether the dark is still dark.'
+ ];
+ loadingTimer=setInterval(()=>{
+  loadingStep++;
+  $('loadtip').textContent=tips[Math.floor(Math.random()*tips.length)];
+  $('loadstatus').textContent=stages[Math.min(loadingStep-1,stages.length-1)];
+  const pct=Math.min(100,Math.round(loadingStep/stages.length*100));
+  $('loadfill').style.width=pct+'%';$('loadpercent').textContent=pct+'%';
+  if(loadingStep>=stages.length){
+   clearInterval(loadingTimer);loadingTimer=null;
+   try{
+    if(isNew)reset();else if(!load())reset();
+    $('loading').style.display='none';state='play';last=performance.now();
+    notify('YOU ARE IN '+worldName+'. MAKE YOURSELF UNCOMFORTABLE.');
+    startLoop();if(isNew)startPrologue();
+   }catch(err){
+    state='menu';$('loading').style.display='none';$('menu').style.display='flex';
+    $('new').disabled=false;$('continue').disabled=!localStorage.getItem('lastWalkWildlands');
+    $('menucontent').insertAdjacentHTML('beforeend','<p>World generation failed. Try a new world or reload the page.</p>');
+    console.error(err);
+   }
+  }
+ },300);
+}
+function save(){
+ try{
+ const d={seed,worldName,player,inv,equip:equipment,seals,day,time,weather,opened:[...opened],shrines:[...shrines],enemies,boss,xp,level,bleeding,illness,gunFound,raidStarted,raidWon,story};
+ localStorage.setItem('lastWalkWildlands',JSON.stringify(d));notify('WORLD SAVED. SOMEONE WILL REMEMBER YOU WERE HERE.');
+ }catch(e){notify('SAVE FAILED. EVEN MEMORY HAS ABANDONED YOU.')}
+}
+function load(){
+ try{
+ const d=JSON.parse(localStorage.getItem('lastWalkWildlands'));if(!d)return false;
+ seed=d.seed;worldName=d.worldName;player=d.player;inv=d.inv||{};equipment=d.equip||{weapon:null,armor:null};seals=d.seals||0;day=d.day||1;time=d.time||8;weather=d.weather||'CLEAR';opened=new Set(d.opened||[]);shrines=new Set(d.shrines||[]);enemies=d.enemies||[];boss=d.boss||null;xp=d.xp||0;level=d.level||1;bleeding=d.bleeding||0;illness=d.illness||0;gunFound=!!d.gunFound;raidStarted=!!d.raidStarted;raidWon=!!d.raidWon;story=d.story||{intro:true,cache:gunFound,elder:raidStarted,raid:raidWon,keeper:false};world.clear();structures.clear();discovered.clear();discoveryClock=0;drops=[];particles=[];bloodstains=[];return true;
+ }catch(e){return false}
+}
+function nearest(){
+ let best=null,bd=1.8;
+ for(let yy=-2;yy<=2;yy++)for(let xx=-2;xx<=2;xx++){
+ const x=Math.round(player.x)+xx,y=Math.round(player.y)+yy,d=Math.hypot(x-player.x,y-player.y);
+ if(d>2)continue;
+ const s=structure(x,y);if(s)return s;
+ }
+ if(Math.abs(player.x)<4&&Math.abs(player.y-35)<4)return{type:'villager',x:0,y:35};
+ for(const e of enemies){let d=Math.hypot(e.x-player.x,e.y-player.y);if(d<bd){best=e;bd=d}}
+ return best;
+}
+function interact(){
+ const o=nearest();if(!o){notify('NOTHING HERE. THE SILENCE IS FREE.');return}
+ if(o.type==='gun'){if(gunFound){notify('The cache is empty. Someone left a faded photograph beneath it.');return;}gunFound=true;story.cache=true;give('pistol');equipment.weapon='pistol';awardXP(75);$('cinema').style.display='block';$('cinemaTitle').textContent='THE AGE OF STEEL';$('cinemaSub').textContent='THE KNIGHT’S QUEST HAS BECOME A FIGHT FOR SURVIVAL';speak('THE CACHE', ['The clearing is perfectly round. Not natural. Not even close. Every tree faces away from its center, as if something frightened the forest itself.', 'Inside the rusted case, beneath a royal banner, lies a weapon unlike any sword or bow you have ever carried.', 'A PISTOL. An old-world firearm. Cold metal, a black barrel, a small grip that fits your hand. You have heard stories of these weapons. You never believed they were real.', 'A gunshot cracks across the forest. Then another. Something answers from the village road.', 'Your sword made you feel like a knight. It will not be enough to survive what is coming. Learn to aim. Learn to shoot. This is no longer only a knight’s tale.', 'You take the pistol. The forest has gone quiet. Somewhere south, Briar Glen is waiting.'],()=>{$('cinema').style.display='none';});return;}
+ if(o.type==='villager'){if(!gunFound){speak('ELDER MARA',['Stop there. The forest has been swallowing people for three weeks.','You wear the old crown’s colors. I thought every knight had abandoned us.','There is a clearing north of here. Find what was hidden there, then come back. I will tell you what happened to the kingdom.']);return;}if(!raidStarted){raidStarted=true;story.elder=true;for(let i=0;i<6;i++)enemies.push({x:rnd(-8,8),y:rnd(43,51),type:'raider',hp:Math.round(55*(gameMode==='story'?.75:gameMode==='hard'?1.3:1)),max:Math.round(55*(gameMode==='story'?.75:gameMode==='hard'?1.3:1)),speed:1.0,damage:Math.round(12*(gameMode==='story'?.7:gameMode==='hard'?1.4:1)),alert:true,cd:0});speak('ELDER MARA',['You found the pistol. Then the old stories are true: the king’s last convoy reached the clearing.','The raiders are not bandits. They wear the royal dead’s armor and carry orders bearing the king’s seal.','They came for our well, our food, and a brass bell we keep beneath the chapel. They believe it can wake something under the castle.','They are here. Rowan, if that is truly your name, stand with us. Protect the people first.']);}else if(raidWon)speak('ELDER MARA',['You stayed when the road was open. That is what makes a knight.','The raiders called their leader the Ash Marshal. He serves someone inside the castle.','Take this iron blade. The blacksmith made it from the village gate hinges. We will rebuild the gate. You should find the truth behind the old crown.']);else speak('ELDER MARA',['Keep them away from the houses! The children are in the cellar.','If the well is taken, Briar Glen will not survive the winter.']);return;}
+ if(o.type==='chest'){
+ const k=xy(o.x,o.y);if(opened.has(k)){notify('EMPTY. LIKE YOUR SOUL.');return}opened.add(k);
+ const loot=['wood','stone','fiber','berry','bandage','torch','sword','coat','mushroom'];
+ const id=loot[Math.floor(hash(o.x,o.y,12)*loot.length)];give(id,id==='wood'||id==='stone'||id==='fiber'?3:1);
+ if(hash(o.x,o.y,13)>.6)give('berry',2);return;
+ }
+ if(o.type==='shrine'){
+ const k=xy(o.x,o.y);if(shrines.has(k)){notify('THE SHRINE HAS NOTHING LEFT TO SAY.');return}
+ shrines.add(k);seals++;awardXP(35);give('seal');speak('THE SHRINE', ['The stone is warm. Letters appear beneath the moss: “A crown is only a promise made visible.”','A memory cuts through you: your captain kneeling before the king, refusing an order.','The seal burns briefly in your palm. Somewhere far away, a bell answers.']);return;
+ }
+ if(o.type==='gate'){
+ if(seals<3){notify('THE GATE WILL NOT MOVE. THREE ANCIENT SEALS ARE REQUIRED.');return}
+ if(!boss){boss={x:0,y:-1,hp:360,max:360,cd:0,phase:1};$('bossui').style.display='block';story.keeper=true;speak('THE KEEPER',['At the castle threshold, the air smells of rain on hot iron.','A figure waits beneath the broken throne. Its armor is made from pieces of the royal guard.','“Rowan,” it says. “You were supposed to die with the others.”','You remember now: you opened the eastern gate. You believed you were saving the villagers. The Ash Marshal used that opening to bring the army inside.','“Give me the seals,” the Keeper says. “I can make the night happen differently.”','The figure raises its blade. The truth will have to wait.']);}
+ else notify('THE KEEPER IS ALREADY AWAKE.');return;
+ }
+ if(o.type==='enemy')attack();
+}
+function gather(){
+ const x=Math.round(player.x),y=Math.round(player.y),t=terrain(x,y),n=hash(x,y,171);
+ if(t==='forest'){give('wood',2+Math.floor(n*3));give('fiber',1);awardXP(4)}
+ else if(t==='rock'){give('stone',2+Math.floor(n*3));awardXP(4)}
+ else if(t==='grass'||t==='sand'){if(n>.35)give('fiber',2);else give('berry',1)}
+ else if(t==='snow'){give('fiber',1);notify('You collect a few brittle plants. Your fingers ache.')}
+ else if(t==='water'){notify('You drink untreated river water. Your stomach tightens.');player.thirst=Math.min(100,player.thirst+30);if(Math.random()<.32){illness=Math.max(illness,45);notify('ILLNESS: untreated water. You should have boiled it.')} }
+ else notify('You cannot gather anything useful here.');
+}
+function attack(){
+ if(attackClock>0)return;attackClock=equipment.weapon==='bow'?.62:.42;player.attack=.2;
+ const ranged=equipment.weapon==='bow'||equipment.weapon==='pistol',dmg=equipment.weapon?items[equipment.weapon].damage||8:7;
+ const targets=[...enemies.map(e=>({o:e,isBoss:false})),...(boss?[{o:boss,isBoss:true}]:[])];let chosen=null,best=ranged?12:2.15;
+ for(const q of targets){const e=q.o,dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),diff=Math.atan2(Math.sin(a-player.face),Math.cos(a-player.face));if(d<best&&Math.abs(diff)<(equipment.weapon==='pistol'?.18:ranged?.105:.48)){best=d;chosen=q}}
+ if(!chosen){notify(equipment.weapon==='pistol'?'The shot cracks through the clearing. Nothing answers.':ranged?'The arrow disappears into the trees.':'You hit nothing. The air has survived.');return}
+ const e=chosen.o;e.hp-=dmg;e.alert=true;
+ if(chosen.isBoss&&e.hp<=0){awardXP(250);boss=null;$('bossui').style.display='none';give('key');speak('THE LAST BELL',['The Keeper falls. Beneath its helmet is the face of your old captain, Sir Aldren.','“I kept the gate open,” he whispers. “I thought the king had already surrendered. The voices in the castle promised they could undo it.”','The brass bell begins to ring below the throne. It does not sound like metal. It sounds like every person you failed to save.','You could leave. You could take the key and become a legend who never tells the whole story.','Instead, you descend the stairs. The village lights are visible through the broken windows. They are still there.','ENDING UNLOCKED: THE KNIGHT WHO RETURNED.']);}
+ else if(!chosen.isBoss&&e.hp<=0){awardXP(e.type==='raider'?45:e.type==='stalker'?30:18);bloodstains.push({x:e.x,y:e.y,size:e.type==='stalker'?1.25:.85,age:0});if(bloodstains.length>70)bloodstains.shift();if(Math.random()<.8)give('meat');if(Math.random()<.5)give('fiber');notify(e.type==='raider'?'A raider drops. The village is still in danger.':'THE CREATURE FALLS. YOU DO NOT FEEL BRAVE.')}
+ else notify(ranged?'The arrow lands. The creature turns toward you.':'You connect. It is still coming.');
+}
+function useFood(){
+ for(const id of ['bandage','berry','mushroom','meat']){
+ if(itemCount(id)>0){take(id);if(id==='bandage'){player.hp=Math.min(100+level*4,player.hp+25);bleeding=0;}else if(id==='berry'){player.hunger=Math.min(100,player.hunger+25);player.hp=Math.min(100,player.hp+3)}else if(id==='mushroom'){player.hunger=Math.min(100,player.hunger+15);if(Math.random()<.4)player.hp-=8}else{player.hunger=Math.min(100,player.hunger+30);player.hp-=3}
+ if(id==='mushroom'&&Math.random()<.35)illness=Math.max(illness,35);notify('USED: '+items[id].name);return}
+ }notify('You have nothing edible. Not even a questionable mushroom.');
+}
+function canCraft(r){return Object.entries(r.needs).every(([id,n])=>itemCount(id)>=n)}
+function craft(r){
+ if(!canCraft(r)){notify('YOU ARE MISSING MATERIALS. THE RECIPE IS NOT IMPRESSED.');return}
+ for(const [id,n] of Object.entries(r.needs))take(id,n);
+ inv[r.out]=(inv[r.out]||0)+r.n;notify('CRAFTED: '+items[r.out].name);renderCraft();
+}
+function equip(id){
+ if(!itemCount(id))return;
+ if(items[id].type==='Weapon'||items[id].type==='Tool'){equipment.weapon=id;notify('EQUIPPED '+items[id].name)}
+ if(items[id].type==='Armor'){equipment.armor=id;notify('EQUIPPED '+items[id].name)}
+ renderInv();
+}
+function renderInv(){
+ const el=$('invgrid');el.innerHTML='';
+ for(const [id,n] of Object.entries(inv)){
+ const d=items[id],box=document.createElement('div');box.className='slot';
+ box.innerHTML='<b>'+d.name+'</b><br>'+d.type+' · ×'+n;
+ if(['Weapon','Tool','Armor'].includes(d.type)){const b=document.createElement('button');b.textContent='EQUIP';b.onclick=()=>equip(id);box.appendChild(b)}
+ el.appendChild(box);
+ }
+ if(!Object.keys(inv).length)el.innerHTML='<i>Nothing. You have literally nothing.</i>';
+}
+function renderCraft(){
+ const el=$('craftgrid');el.innerHTML='';
+ for(const r of recipes){const box=document.createElement('div');box.className='slot';box.innerHTML='<b>'+r.label+'</b><br><span class="small">Produces '+items[r.out].name+'</span>';
+ const b=document.createElement('button');b.textContent='CRAFT';b.disabled=!canCraft(r);b.onclick=()=>craft(r);box.appendChild(b);el.appendChild(box)}
+}
+function openInventory(){renderInv();$('inventory').style.display='block'}
+function openCraft(){renderCraft();$('crafting').style.display='block'}
+function update(dt){
+ if(dialogueOpen)return;
+ const s=dt/16.67;
+ time+=dt/120000;if(time>=24){time-=24;day++}
+ player.hunger=Math.max(0,player.hunger-dt/110000);player.thirst=Math.max(0,player.thirst-dt/85000);
+ if(player.hunger===0||player.thirst===0)player.hp-=dt/8000;
+ if(bleeding>0){player.hp-=dt/18000;bleeding=Math.max(0,bleeding-dt/1000)}
+ if(illness>0){player.hp-=dt/26000;player.st=Math.max(0,player.st-dt/9000);illness=Math.max(0,illness-dt/1000)}
+ let forward=(keys.w||keys.ArrowUp?1:0)-(keys.s||keys.ArrowDown?1:0);
+ let strafe=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0);
+ let moving=forward||strafe,sprint=!!(keys.Shift||keys.shift)&&player.st>0&&moving;
+ if(moving){let l=Math.hypot(forward,strafe);forward/=l;strafe/=l;let sp=sprint?3.0:1.9;
+ if(sprint)player.st=Math.max(0,player.st-dt/140);else player.st=Math.min(100,player.st+dt/240);
+ const fx=Math.cos(player.face),fy=Math.sin(player.face),rx=-Math.sin(player.face),ry=Math.cos(player.face);
+ const nx=player.x+(fx*forward+rx*strafe)*sp*s/60,ny=player.y+(fy*forward+ry*strafe)*sp*s/60;
+ if(!solid(terrain(Math.floor(nx),Math.floor(player.y))))player.x=nx;
+ if(!solid(terrain(Math.floor(player.x),Math.floor(ny))))player.y=ny;
+ player.anim+=dt/100;
+ }else player.st=Math.min(100,player.st+dt/220);
+ if(keys[' '])attack();
+ attackClock=Math.max(0,attackClock-dt/1000);player.attack=Math.max(0,player.attack-dt/1000);
+ for(const e of enemies){
+ let d=Math.hypot(player.x-e.x,player.y-e.y);
+ if(d<8)e.alert=true;
+ if(e.alert&&d>.8){let nx=e.x+(player.x-e.x)/d*e.speed*s/60,ny=e.y+(player.y-e.y)/d*e.speed*s/60;if(!solid(terrain(Math.floor(nx),Math.floor(e.y))))e.x=nx;if(!solid(terrain(Math.floor(e.x),Math.floor(ny))))e.y=ny}
+ if(d<.9&&e.cd<=0){let def=equipment.armor?items[equipment.armor].defense:0;player.hp-=Math.max(1,Math.round(e.damage*(gameMode==='story'?.7:gameMode==='hard'?1.4:1)-def));player.flash=.42;if(Math.random()<.24)bleeding=Math.max(bleeding,18);e.cd=1.1;notify(bleeding>0?'YOU ARE BLEEDING. A bandage could keep you alive.':'A HIT. You hear your own breath catch.')}
+ e.cd=Math.max(0,e.cd-dt/1000);
+ }
+ enemies=enemies.filter(e=>e.hp>0);
+ if(boss){
+ let d=Math.hypot(player.x-boss.x,player.y-boss.y);
+ if(d>1.2){boss.x+=(player.x-boss.x)/d*.75*s/60;boss.y+=(player.y-boss.y)/d*.75*s/60}
+ if(d<1.5&&boss.cd<=0){let def=equipment.armor?items[equipment.armor].defense:0;player.hp-=Math.max(2,23-def);if(Math.random()<.4)bleeding=Math.max(bleeding,25);boss.cd=1.3;notify('THE KEEPER STRIKES. Your ribs complain.')}
+ boss.cd=Math.max(0,boss.cd-dt/1000);$('bossfill').style.width=Math.max(0,boss.hp/boss.max*100)+'%';
+ }
+ if(raidStarted&&!raidWon&&player.y>27&&player.y<45&&Math.abs(player.x)<13&&enemies.filter(e=>e.type==='raider').length===0){raidWon=true;awardXP(180);give('ironSword');equipment.weapon='ironSword';notify('VILLAGE DEFENDED. THE BLACKSMITH GIVES YOU AN IRON SWORD.');}
+ // Reveal a small area periodically instead of doing thousands of generation calls every frame.
+ const px=Math.floor(player.x),py=Math.floor(player.y);
+ discoveryClock+=dt;
+ if(discoveryClock>=500){
+   discoveryClock=0;
+   for(let y=py-5;y<=py+5;y++)for(let x=px-5;x<=px+5;x++)discovered.add(xy(x,y));
+ }
+ if(enemies.length<10&&Math.random()<.0015){let x=px+Math.floor(rnd(-15,15)),y=py+Math.floor(rnd(-15,15));if(Math.hypot(x-px,y-py)>7&&!solid(terrain(x,y)))spawnEnemy(x,y)}
+ weatherClock+=dt;if(weatherClock>35000){weatherClock=0;weather=['CLEAR','RAIN','FOG'][Math.floor(Math.random()*3)];notify('WEATHER: '+weather)}
+ cam.x=player.x*T-W/2+8;cam.y=player.y*T-H/2+8;
+ if(player.hp<=0){player.hp=0;state='dead';$('pause').style.display='flex';$('pause').querySelector('h2').textContent='YOU DID NOT MAKE IT';$('pause').querySelector('p').textContent='The wilderness carries on. It always does.';$('resume').style.display='none';}
+ if(noticeClock>0){noticeClock-=dt/1000;if(noticeClock<=0)$('notice').style.display='none'}
+ autoSave+=dt;if(autoSave>90000){autoSave=0;save()}
+ hud();
+}
+function hud(){
+ $('hp').textContent='HEALTH '+Math.ceil(player.hp);$('hpbar').style.width=Math.max(0,player.hp)+'%';
+ $('st').textContent='STAMINA '+Math.ceil(player.st);$('stbar').style.width=player.st+'%';
+ $('needs').textContent='HUNGER '+Math.ceil(player.hunger)+' · THIRST '+Math.ceil(player.thirst);$('xptext').textContent=xp+' / '+(level*100)+' XP';$('xpfill').style.width=(xp/(level*100)*100)+'%';$('xpbox').firstChild.textContent='LEVEL '+level+' · SURVIVOR';$('status').textContent=(bleeding>0?'BLEEDING · ':'')+(illness>0?'ILLNESS · ':'')+(bleeding<=0&&illness<=0?'NO ACTIVE CONDITIONS':'');
+ let h=Math.floor(time),m=Math.floor((time-h)*60);
+ $('right').innerHTML='DAY '+day+' · '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+'<br>'+terrainName(terrain(Math.floor(player.x),Math.floor(player.y)))+'<br>'+(equipment.weapon?items[equipment.weapon].name.toUpperCase():'FISTS')+'<br>'+(raidWon?'VILLAGE SAFE':raidStarted?'RAID IN PROGRESS':gunFound?'ROAD TO VILLAGE':'KNIGHT OF THE FOREST');
+ $('quest').innerHTML='<b>THE KNIGHT\'S ROAD</b><br>'+(raidWon?'Village defended · Level up and explore':raidStarted?'Defend the village from raiders':gunFound?'Follow the road south. Find the village elder.':'Slay the forest monsters. Reach the central clearing.')+'<br>'+(gunFound?'Pistol recovered':'Find the weapon cache')+'<br>LEVEL '+level;
+}
+function terrainName(t){return({grass:'MEADOW',forest:'FOREST',water:'RIVER',sand:'DRYLAND',rock:'ROCKY GROUND',snow:'COLD WASTE',castle:'THE KEEP'})[t]||'WILDERNESS'}
+
+// Hand-authored 16x16 pixel sprites. Each character is drawn from a fixed pixel grid,
+// not circles or stretched geometric placeholders. Nearest-neighbour scaling keeps edges crisp.
+const SPRITES={
+ knight:["......ssss......",".....swwwws.....","....swwwwwws....","....wwweewww....","....wwweewww....",".....wwwwww.....","......bbbb......","....bbccccbb....","...bbccccccbb...","...bccccccccb...","...bccccccccb...","....ccddddcc....","....cc....cc....","...ccc....ccc...","...ccc....ccc...","..cccc....cccc.."],
+ hollow:[".......kkkk.....","......kggggk....",".....kggggggk...",".....gggggggg...","....ggwggwggg...",".....gggggg.....","......gggg......","....dddddddd....","...ddd.dd.ddd...","...ddd.dd.ddd...","....dd....dd....","....dd....dd....","...kk......kk...","...kk......kk...","..kkk......kkk..","..kkk......kkk.."],
+ stalker:["........kkkk....",".....kkmmmmkk...","....kmmmmmmmmk..","...kmmmmmmmmmmk.","...mmmmmmmmmmmm.","..mmmwwmmmmwwmmm","...mmmmmmmmmmmm.","....mmmmmmmmmm..",".....rrrrrrrr...","....rrrrrrrrrr..","...rrr.rrrr.rrr.","...rrr.rrrr.rrr.","...kkk....kkk...","...kkk....kkk...","..kkkk....kkkk..","..kkkk....kkkk.."],
+ raider:["......hhhh......",".....hssss h....","....hssssssh....","....ssssssss....","....ssseesss....",".....ssssss.....","......rrrr......",".....rrrrrr.....","....rrbbbbrr....","...rrbbbbbbrr...","...rrbbbbbbrr...","....rr....rr....","....rr....rr....","...kkk....kkk...","...kkk....kkk...","..kkkk....kkkk.."].map(x=>x.replaceAll(' ','')),
+ elder:["......hhhh......",".....hssss h....","....hssssssh....","....ssssssss....","....ssseesss....",".....ssssss.....","......yyyy......",".....yyyyyy.....","....yyggggyy....","...yyyggggyyy...","...yyyggggyyy...","....yy....yy....","....yy....yy....","...bbb....bbb...","...bbb....bbb...","..bbbb....bbbb.."].map(x=>x.replaceAll(' ',''))
+};
+const SPRITE_COLORS={s:'#d7b995',w:'#8da0a0',e:'#202a2c',b:'#263c50',c:'#416b8b',d:'#b8c5c5',k:'#171b1c',g:'#827f6e',m:'#4b392e',r:'#813f39',h:'#50392e',y:'#c4b18a'};
+function pixelSprite(name,cx,cy,scale=2){
+ const rows=SPRITES[name];if(!rows)return;const w=rows[0].length*scale,h=rows.length*scale;
+ ctx.fillStyle='#101413';ctx.fillRect(Math.floor(cx-w/2)-2,Math.floor(cy-h/2)+3,w+4,h-1);
+ for(let y=0;y<rows.length;y++)for(let x=0;x<rows[y].length;x++){const ch=rows[y][x];if(ch==='.')continue;ctx.fillStyle=SPRITE_COLORS[ch]||'#eee';ctx.fillRect(Math.floor(cx-w/2)+x*scale,Math.floor(cy-h/2)+y*scale,scale,scale)}
+}
+function pixelTree(sx,sy,variant){
+ // layered, irregular canopy with visible trunk and highlight pixels
+ const palettes=[['#173b2b','#28583a','#397448','#547d48'],['#203b31','#345b42','#49734c','#6b8950'],['#18352e','#285044','#3d6b52','#66805a']][variant%3];
+ ctx.fillStyle='#5b4932';ctx.fillRect(sx+7,sy+8,3,8);ctx.fillStyle='#80613c';ctx.fillRect(sx+8,sy+9,1,6);
+ const blocks=[[4,1,8,4,0],[2,3,12,5,1],[1,6,14,4,0],[3,9,10,3,1],[5,0,6,3,2],[3,4,3,3,2],[10,5,3,3,2],[5,2,2,2,3],[10,3,2,2,3],[3,7,2,2,3],[11,8,2,2,3]];
+ for(const [x,y,w,h,k] of blocks){ctx.fillStyle=palettes[k];ctx.fillRect(sx+x,sy+y,w,h)}
+ ctx.fillStyle='#91a66a';ctx.fillRect(sx+5,sy+3,2,1);ctx.fillRect(sx+10,sy+6,2,1);
+}
+
+function tileDraw(t,sx,sy,x,y){
+ let r=hash(x,y,2),pal={grass:['#405e43','#496849','#3c563e'],forest:['#294a37','#31543b','#203d30'],water:['#294c59','#315b67','#244653'],sand:['#89784f','#96865c','#776943'],rock:['#626762','#70756f','#555b59'],snow:['#aab5b1','#bac5c0','#9ba9a6'],castle:['#55504b','#615a53','#494642']};
+ ctx.fillStyle=pal[t][Math.floor(r*3)];ctx.fillRect(sx,sy,T,T);
+ if(t==='forest'){ctx.fillStyle='#193326';ctx.fillRect(sx+3,sy+2,10,9);ctx.fillStyle='#665b3d';ctx.fillRect(sx+7,sy+10,3,6)}
+ if(t==='grass'&&r>.55){ctx.fillStyle='#71864e';ctx.fillRect(sx+4,sy+6,2,2);ctx.fillRect(sx+11,sy+12,2,2)}
+ if(t==='water'){ctx.fillStyle='#6c9ca0';ctx.fillRect(sx+3,sy+5,5,1);ctx.fillRect(sx+9,sy+12,4,1)}
+ if(t==='rock'){ctx.fillStyle='#3e4444';ctx.fillRect(sx+3,sy+4,10,8);ctx.fillStyle='#878b80';ctx.fillRect(sx+5,sy+5,4,2)}
+ if(t==='snow'){ctx.fillStyle='#e1e5dc';ctx.fillRect(sx+2,sy+3,3,2)}
+ if(t==='castle'){ctx.fillStyle='#302e30';ctx.fillRect(sx+1,sy+1,14,14);ctx.fillStyle='#82796a';ctx.fillRect(sx+4,sy+4,8,8)}
+}
+function drawStruct(o,sx,sy){
+ if(!o)return;
+ if(o.type==='chest'){let open=opened.has(xy(o.x,o.y));ctx.fillStyle=open?'#4a3a2a':'#9c6a35';ctx.fillRect(sx+3,sy+7,10,7);ctx.fillStyle='#d2ad58';ctx.fillRect(sx+3,sy+6,10,3);ctx.fillStyle='#352d24';ctx.fillRect(sx+7,sy+8,2,3)}
+ if(o.type==='shrine'){ctx.fillStyle='#a7a28c';ctx.fillRect(sx+5,sy+3,6,11);ctx.fillStyle=shrines.has(xy(o.x,o.y))?'#444':'#b5d1c4';ctx.fillRect(sx+6,sy+1,4,4)}
+}
+function drawPerson(x,y,type){
+ let sx=Math.floor(x*T-cam.x),sy=Math.floor(y*T-cam.y);ctx.fillStyle='#0007';ctx.fillRect(sx+3,sy+12,11,3);
+ if(type==='player'){
+ ctx.fillStyle='#77796d';ctx.fillRect(sx+4,sy+2,8,12);ctx.fillStyle='#b7b19a';ctx.fillRect(sx+4,sy+1,8,7);ctx.fillStyle='#222';ctx.fillRect(sx+5,sy+4,2,2);ctx.fillRect(sx+9,sy+4,2,2);
+ if(player.attack>0){ctx.fillStyle='#ddd2ac';ctx.fillRect(sx+12,sy+5,10,2)}
+ }else if(type==='boss'){
+ ctx.fillStyle='#34252a';ctx.fillRect(sx+1,sy-2,15,19);ctx.fillStyle='#8b3f43';ctx.fillRect(sx+2,sy,13,15);ctx.fillStyle='#e3c68c';ctx.fillRect(sx+3,sy-4,3,5);ctx.fillRect(sx+11,sy-4,3,5);ctx.fillStyle='#f1d18c';ctx.fillRect(sx+4,sy+4,2,2);ctx.fillRect(sx+10,sy+4,2,2);
+ }else{
+ ctx.fillStyle='#1c2321';ctx.fillRect(sx+3,sy+3,10,12);ctx.fillStyle=type==='stalker'?'#79604e':'#8d8b79';ctx.fillRect(sx+4,sy+1,8,10);ctx.fillStyle='#e2d7b2';ctx.fillRect(sx+5,sy+4,2,2);ctx.fillRect(sx+10,sy+4,2,2);
+ }
+}
+function draw(){
+ // First-person ray-cast view. The player is the camera; no third-person avatar is drawn.
+ const RW=128,RH=256,FOV=Math.PI/3.05,horizon=RH*.49;
+ rayCtx.imageSmoothingEnabled=false;
+ const sky=rayCtx.createLinearGradient(0,0,0,horizon+8);
+ sky.addColorStop(0,weather==='FOG'?'#727d7b':'#111d25');
+ sky.addColorStop(1,weather==='RAIN'?'#35454b':'#66715d');
+ rayCtx.fillStyle=sky;rayCtx.fillRect(0,0,RW,horizon+2);
+ // Distant forest skyline.
+ rayCtx.fillStyle='#20372d';rayCtx.beginPath();rayCtx.moveTo(0,horizon+2);
+ for(let x=0;x<=RW;x+=8)rayCtx.lineTo(x,horizon-7+Math.sin(x*.035+seed%13)*5+Math.cos(x*.08)*3);
+ rayCtx.lineTo(RW,horizon+13);rayCtx.lineTo(0,horizon+13);rayCtx.fill();
+ const dirX=Math.cos(player.face),dirY=Math.sin(player.face),plane=Math.tan(FOV/2);
+ // Perspective floor with coordinate-stable pixel texture.
+ for(let y=Math.floor(horizon)+1;y<RH;y++){
+  const rowDist=(.52*RH)/(y-horizon);
+  const stepX=-dirY*rowDist*(2*plane)/RW,stepY=dirX*rowDist*(2*plane)/RW;
+  let wx=player.x+dirX*rowDist-dirY*(plane*rowDist),wy=player.y+dirY*rowDist+dirX*(plane*rowDist);
+  for(let x=0;x<RW;x+=2){
+   const tx=Math.floor(wx),ty=Math.floor(wy),t=terrain(tx,ty),r=hash(tx,ty,2);
+   let col=t==='forest'?(r>.5?'#254631':'#1d3a2b'):t==='water'?'#315a65':t==='sand'?'#8e7b52':t==='rock'?'#626862':t==='snow'?'#aab8b2':t==='castle'?'#4c4945':'#46623e';
+   rayCtx.fillStyle=col;rayCtx.fillRect(x,y,2,1);
+   if(t==='grass'&&r>.7){rayCtx.fillStyle='#718b4e';rayCtx.fillRect(x,y,1,1)}
+   wx+=stepX*2;wy+=stepY*2;
+  }
+ }
+ // DDA ray casting for walls and impassable terrain.
+ const depthBuffer=new Float32Array(RW);
+ const planeX=-dirY*plane,planeY=dirX*plane;
+ for(let sx=0;sx<RW;sx++){
+  // Use the same camera-plane projection as the floor and billboard sprites.
+  const cameraX=2*sx/RW-1,rx=dirX+planeX*cameraX,ry=dirY+planeY*cameraX;
+  let mapX=Math.floor(player.x),mapY=Math.floor(player.y);
+  const deltaX=Math.abs(1/(rx||.00001)),deltaY=Math.abs(1/(ry||.00001));
+  let stepX,stepY,sideX,sideY;
+  if(rx<0){stepX=-1;sideX=(player.x-mapX)*deltaX}else{stepX=1;sideX=(mapX+1-player.x)*deltaX}
+  if(ry<0){stepY=-1;sideY=(player.y-mapY)*deltaY}else{stepY=1;sideY=(mapY+1-player.y)*deltaY}
+  let hit=false,side=0,tile='grass',steps=0;
+  while(!hit&&steps++<28){if(sideX<sideY){sideX+=deltaX;mapX+=stepX;side=0}else{sideY+=deltaY;mapY+=stepY;side=1}tile=terrain(mapX,mapY);if(solid(tile))hit=true;}
+  // Perpendicular wall distance prevents the fisheye/stretching effect.
+  let dist=side===0?sideX-deltaX:sideY-deltaY;
+  dist=Math.max(.12,dist);depthBuffer[sx]=dist;
+  if(hit){const lineH=Math.min(RH*2,Math.floor(RH*1.12/dist)),top=Math.max(0,Math.floor(horizon-lineH/2)),bottom=Math.min(RH,Math.floor(horizon+lineH/2));
+   const hitPos=side===0?player.y+dist*ry:player.x+dist*rx,frac=hitPos-Math.floor(hitPos);
+   let base=tile==='water'?'#315b68':tile==='rock'?'#656b65':'#57524d';
+   for(let y=top;y<bottom;y++){
+    let shade=side?.68:1,texture=((Math.floor(frac*12)+Math.floor((y-top)/Math.max(1,lineH)*12))%4===0)?.78:1;
+    rayCtx.fillStyle=base;rayCtx.globalAlpha=shade*texture;rayCtx.fillRect(sx,y,1,1);
+   }
+   rayCtx.globalAlpha=1;
+   if(tile==='rock'){rayCtx.fillStyle='#92958a';rayCtx.fillRect(sx,top+3,1,Math.max(1,lineH*.07))}
+  }
+ }
+ // Billboard objects: trees, creatures, the royal cache and village structures.
+ const sprites=[];
+ const addSprite=(x,y,type,obj=null)=>{const dx=x-player.x,dy=y-player.y,depth=dx*dirX+dy*dirY,side=-dx*dirY+dy*dirX;if(depth>.25&&depth<23&&Math.abs(side)<depth*1.5)sprites.push({x,y,type,obj,depth,side})};
+ const px=Math.floor(player.x),py=Math.floor(player.y);
+ for(let y=py-18;y<=py+18;y++)for(let x=px-18;x<=px+18;x++){
+  if(terrain(x,y)==='forest'&&hash(x,y,914)>.18)addSprite(x+.5,y+.5,'tree',{variant:Math.floor(hash(x,y,4)*3)});
+  const st=structure(x,y);if(st)addSprite(x+.5,y+.5,st.type,st);
+ }
+ for(const e of enemies)addSprite(e.x,e.y,'enemy',e);
+ if(boss)addSprite(boss.x,boss.y,'boss',boss);
+ sprites.sort((a,b)=>b.depth-a.depth);
+ const colors={s:'#d6d9d1',w:'#8da0a0',e:'#202a2c',b:'#31577a',c:'#416b8b',d:'#b8c5c5',k:'#171b1c',g:'#827f6e',m:'#4b392e',r:'#813f39',h:'#50392e',y:'#c4b18a'};
+ for(const sp of sprites){
+  const center=RW/2+(sp.side/(sp.depth*plane))*RW/2,scale=RH/(sp.depth*.78),height=scale*(sp.type==='tree'?2.7:sp.type==='boss'?2.1:sp.type==='villager'?1.7:sp.type==='enemy'?1.55:.85),width=height*(sp.type==='tree'?.68:sp.type==='boss'?.72:.58),left=Math.floor(center-width/2),top=Math.floor(horizon-height*.55);
+  if(left>RW||left+width<0)continue;
+  const centerColumn=Math.max(0,Math.min(RW-1,Math.floor(center)));if(sp.depth>depthBuffer[centerColumn]+.15)continue;
+  if(sp.type==='tree'){
+   rayCtx.fillStyle='#493b2c';rayCtx.fillRect(center-width*.09,top+height*.48,width*.18,height*.52);
+   rayCtx.fillStyle='#142d23';rayCtx.fillRect(left,top+height*.12,width,height*.54);
+   rayCtx.fillStyle=['#28523a','#315b3e','#244b37'][sp.obj.variant];rayCtx.fillRect(left+width*.1,top+height*.06,width*.8,height*.5);
+   rayCtx.fillStyle='#628452';rayCtx.fillRect(left+width*.24,top+height*.15,width*.18,height*.07);rayCtx.fillRect(left+width*.61,top+height*.31,width*.15,height*.06);
+  }else if(sp.type==='enemy'||sp.type==='boss'||sp.type==='villager'){
+   let spriteName=sp.type==='boss'?'raider':sp.type==='villager'?'elder':sp.obj.type==='raider'?'raider':sp.obj.type==='stalker'?'stalker':'hollow';
+   const rows=SPRITES[spriteName],sw=rows[0].length,sh=rows.length,pixW=width/sw,pixH=height/sh;
+   for(let yy=0;yy<sh;yy++)for(let xx=0;xx<sw;xx++){const ch=rows[yy][xx];if(ch==='.')continue;rayCtx.fillStyle=colors[ch]||'#eee';rayCtx.fillRect(left+xx*pixW,top+yy*pixH,Math.max(1,pixW),Math.max(1,pixH));}
+   if(sp.type==='enemy'||sp.type==='boss'){const hp=sp.obj.hp/sp.obj.max;rayCtx.fillStyle='#171515';rayCtx.fillRect(left,top-4,width,2);rayCtx.fillStyle='#bd6258';rayCtx.fillRect(left,top-4,width*Math.max(0,hp),2)}
+  }else if(sp.type==='gun'||sp.type==='chest'){
+   rayCtx.fillStyle='#3e2c20';rayCtx.fillRect(left,top+height*.42,width,height*.55);rayCtx.fillStyle='#bd914c';rayCtx.fillRect(left,top+height*.36,width,height*.18);rayCtx.fillStyle='#e1c77c';rayCtx.fillRect(left+width*.43,top+height*.48,width*.13,height*.15);
+  }else if(sp.type==='shrine'){
+   rayCtx.fillStyle='#777d70';rayCtx.fillRect(left+width*.2,top,width*.6,height);rayCtx.fillStyle='#c1c7a6';rayCtx.fillRect(left+width*.37,top+height*.16,width*.26,height*.22);
+  }
+ }
+ // Dark red blood pools remain on the ground where enemies fell.
+ for(const stain of bloodstains){
+  const dx=stain.x-player.x,dy=stain.y-player.y,depth=dx*dirX+dy*dirY,side=-dx*dirY+dy*dirX;
+  if(depth<=.25||depth>13)continue;
+  const sx=RW/2+(side/(depth*plane))*RW/2,sy=horizon+RH/(depth*.78)*.42,sz=Math.max(1,Math.min(15,stain.size*RH/(depth*.78)*.22));
+  const col=Math.floor(sx);if(col>=0&&col<RW&&depth>depthBuffer[col]+.12)continue;
+  rayCtx.fillStyle='#4b0710';rayCtx.beginPath();rayCtx.ellipse(sx,sy,sz,Math.max(1,sz*.38),0,0,Math.PI*2);rayCtx.fill();
+  rayCtx.fillStyle='#8f101b';for(let k=0;k<7;k++){const ox=Math.sin(k*7.3+stain.x)*sz*.85,oy=Math.cos(k*4.1+stain.y)*sz*.38;rayCtx.fillRect(sx+ox,sy+oy,Math.max(1,sz*.17),Math.max(1,sz*.14));}
+ }
+ // First-person arms and currently equipped weapon occupy the lower foreground.
+ rayCtx.fillStyle='#202b30';rayCtx.fillRect(0,RH-25,RW,25);
+ rayCtx.fillStyle='#68736f';rayCtx.fillRect(RW/2-48,RH-30,26,30);rayCtx.fillRect(RW/2+22,RH-30,26,30);
+ rayCtx.fillStyle='#b8ad91';rayCtx.fillRect(RW/2-42,RH-27,17,22);rayCtx.fillRect(RW/2+25,RH-27,17,22);
+ if(equipment.weapon==='pistol'){
+  rayCtx.fillStyle='#252b2d';rayCtx.fillRect(RW/2-5,RH-70,10,42);rayCtx.fillStyle='#929a94';rayCtx.fillRect(RW/2-4,RH-81,8,17);rayCtx.fillStyle='#4b3a2c';rayCtx.fillRect(RW/2-6,RH-36,12,15);
+ }else if(equipment.weapon==='bow'){
+  rayCtx.strokeStyle='#9c7548';rayCtx.lineWidth=3;rayCtx.beginPath();rayCtx.arc(RW/2+22,RH-52,29,-1.2,1.2);rayCtx.stroke();rayCtx.strokeStyle='#d5d0b9';rayCtx.lineWidth=1;rayCtx.beginPath();rayCtx.moveTo(RW/2+22,RH-81);rayCtx.lineTo(RW/2+22,RH-23);rayCtx.stroke();
+ }else{
+  rayCtx.fillStyle='#8d9692';rayCtx.fillRect(RW/2+14,RH-91,5,65);rayCtx.fillStyle='#c2c0ae';rayCtx.fillRect(RW/2+5,RH-55,23,6);rayCtx.fillStyle='#654a31';rayCtx.fillRect(RW/2+13,RH-31,7,16);
+ }
+ // Crosshair, vignette, and weather overlays.
+ rayCtx.strokeStyle='#eee8cf';rayCtx.lineWidth=1;rayCtx.beginPath();rayCtx.moveTo(RW/2-5,RH/2);rayCtx.lineTo(RW/2-2,RH/2);rayCtx.moveTo(RW/2+2,RH/2);rayCtx.lineTo(RW/2+5,RH/2);rayCtx.moveTo(RW/2,RH/2-5);rayCtx.lineTo(RW/2,RH/2-2);rayCtx.moveTo(RW/2,RH/2+2);rayCtx.lineTo(RW/2,RH/2+5);rayCtx.stroke();
+ if(weather==='FOG'){rayCtx.fillStyle='#c0c9c322';rayCtx.fillRect(0,0,RW,RH)}
+ if(player.flash>0){rayCtx.fillStyle='#9f101c88';rayCtx.fillRect(0,0,RW,RH);rayCtx.fillStyle='#d52b35';for(let i=0;i<9;i++){const x=(i*37+Math.floor(player.flash*91))%RW,y=(i*53+Math.floor(player.flash*137))%RH;rayCtx.fillRect(x,y,2+(i%3),3+(i%4));}}
+ if(bleeding>0){
+  // Persistent blood at the edges of the view, with irregular splashes and slow drips.
+  const pulse=.55+.18*Math.sin(performance.now()/240);
+  rayCtx.globalAlpha=pulse;rayCtx.fillStyle='#5d0710';rayCtx.fillRect(0,0,5,RH);rayCtx.fillRect(RW-5,0,5,RH);rayCtx.fillRect(0,RH-7,RW,7);
+  rayCtx.fillStyle='#a30e1d';
+  for(let i=0;i<13;i++){const x=(i*29+7)%RW,y=(i*47+Math.floor(performance.now()/95)*(i%3+1))%RH;rayCtx.fillRect(x,y,2+(i%4),3+(i%6));}
+  rayCtx.fillStyle='#d12b37';rayCtx.fillRect(2,18,2,8);rayCtx.fillRect(RW-4,57,2,11);rayCtx.fillRect(9,RH-21,3,7);rayCtx.globalAlpha=1;
+ }
+ ctx.clearRect(0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.drawImage(rayCanvas,0,0,W,H);
+ const target=nearest();if(target){ctx.fillStyle='#f0e4c5';ctx.font='10px monospace';const msg=target.type==='gun'?'E: TAKE THE PISTOL':target.type==='villager'?'E: SPEAK TO THE ELDER':target.type==='chest'?'E: OPEN CHEST':target.type==='shrine'?'E: ACTIVATE SHRINE':'E: INTERACT';ctx.fillText(msg,W/2-55,H-112)}
+ if(raidStarted&&!raidWon){ctx.fillStyle='#f0c18a';ctx.font='bold 12px monospace';ctx.fillText('RAIDERS AT THE VILLAGE',W/2-82,24)}
+}
+
+function startLoop(){
+ if(loopRunning)return;
+ loopRunning=true;
+ requestAnimationFrame(loop);
+}
+function loop(now){
+ if(state!=='play'){loopRunning=false;return}
+ let dt=Math.min(45,now-last||16);last=now;update(dt);draw();
+ if(state==='play')requestAnimationFrame(loop);else loopRunning=false;
+}
+document.addEventListener('keydown',e=>{
+ let k=e.key;keys[k]=true;keys[k.toLowerCase()]=true;
+ if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
+ if(state==='play'){
+ if(dialogueOpen&&(k==='Enter'||k===' ')){e.preventDefault();nextDialogue();return}
+ if(k.toLowerCase()==='e'){let o=nearest();if(o)interact();else gather();keys.e=false}
+ if(k.toLowerCase()==='i'){$('inventory').style.display='block';renderInv()}
+ if(k.toLowerCase()==='c'){$('crafting').style.display='block';renderCraft()}
+ if(k.toLowerCase()==='m'){$('maptext').innerHTML='<b>THE KNIGHT’S CHRONICLE</b><br><br><b>Prologue — The Open Gate</b><br>You are Sir Rowan, a knight who opened the eastern gate believing the kingdom had surrendered. The invasion followed.<br><br><b>Chapter I — The Listening Wood</b><br>Monsters gather around the old road. The forest clearing holds a royal convoy cache and a message addressed to you.<br><br><b>Chapter II — Thunder in the Clearing</b><br>The pistol is an artifact of the old world. Its presence suggests the crown’s final soldiers came this way.<br><br><b>Chapter III — Briar Glen</b><br>Village elder Mara says raiders are searching for a brass bell beneath the chapel. Defend the village and learn who commands them.<br><br><b>Chapter IV — The Broken Crown</b><br>Three shrines bear the old kingdom’s memories. Their seals open the castle, where the Keeper knows your name.<br><br><b>Current progress:</b> '+(raidWon?'Briar Glen defended.':raidStarted?'Raid underway.':gunFound?'Pistol recovered; find Briar Glen.':'Find the central clearing.')+'<br><br>Explored tiles: '+discovered.size+'<br>Position: '+Math.floor(player.x)+', '+Math.floor(player.y);$('mapPanel').style.display='block'}
+ if(k==='Escape'){if(document.pointerLockElement===c)document.exitPointerLock();state='paused';$('pause').style.display='flex'}
+ if(k.toLowerCase()==='f')useFood();
+ }
+});
+document.addEventListener('keyup',e=>{keys[e.key]=false;keys[e.key.toLowerCase()]=false});
+c.addEventListener('mousemove',e=>{if(state==='play'&&!dialogueOpen&&document.pointerLockElement===c){player.face+=e.movementX*.0028;}});
+$('dialogue').addEventListener('click',()=>nextDialogue());
+// Double-click the game view to enter or leave fullscreen.
+c.addEventListener('dblclick',async e=>{
+ e.preventDefault();
+ try{
+  if(document.fullscreenElement){await document.exitFullscreen();}
+  else if($('gamebox').requestFullscreen){await $('gamebox').requestFullscreen();}
+ }catch(err){notify('FULLSCREEN IS NOT AVAILABLE IN THIS BROWSER.');}
+});
+c.addEventListener('mousedown',e=>{if(dialogueOpen){nextDialogue();return}if(e.button===0&&state==='play'){if(document.pointerLockElement!==c&&c.requestPointerLock)c.requestPointerLock();attack()}});
+c.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement!==c&&state==='play')keys={...keys};});
+$('new').onclick=()=>beginLoad(true);$('continue').onclick=()=>beginLoad(false);
+function showFeature(html){$('featureContent').innerHTML=html;$('featurePanel').style.display='flex';}
+function closeFeature(){$('featurePanel').style.display='none';}
+$('settingsBtn').onclick=()=>{showFeature(`<h2>SETTINGS</h2><p>Choose the challenge for your next encounters.</p><label>DIFFICULTY MODE</label><select id="difficulty"><option value="story">Story — gentler enemy damage</option><option value="standard">Standard — intended balance</option><option value="hard">Hard — punishing enemy damage</option></select><p class="small">The mode takes effect immediately for incoming damage and for raiders spawned later. Existing enemies keep their current health.</p><button id="applyMode">SAVE SETTINGS</button><button id="featureBack">BACK</button>`);$('difficulty').value=gameMode;};
+$('onlineBtn').onclick=()=>showFeature(`<h2>ONLINE FRONTIER</h2><p><b>ONLINE MULTIPLAYER IS NOT CONNECTED.</b></p><p>This game currently runs as one local HTML file. Real online play needs a hosted multiplayer server to synchronize players, enemies, items and world state. A menu cannot create that server by itself.</p><h3>VOICE CHAT</h3><p>Live voice chat also needs secure microphone access plus a signaling/voice service. This build does not have those services, so it will not pretend that a lobby or voice connection is active.</p><p class="small">The buttons are a clearly labeled preview of planned features. Single-player remains playable offline.</p><button id="featureBack">BACK</button>`);
+$('featurePanel').addEventListener('click',e=>{if(e.target.id==='featureBack')closeFeature();if(e.target.id==='applyMode'){gameMode=$('difficulty').value;localStorage.setItem('knightfallMode',gameMode);closeFeature();notify('DIFFICULTY SAVED: '+gameMode.toUpperCase());}});
+
+$('how').onclick=()=>{$('menucontent').innerHTML='<h2>HOW TO SURVIVE</h2><p>First-person controls: WASD moves relative to where you look. Click the world to capture the mouse, then move the mouse to turn. Click to swing or fire; press ESC to release the mouse and pause. E interacts. You begin with a knight sword: clear the monsters and reach the central forest clearing. Open the weapon cache there to obtain a pistol, then follow the road south to the village.</p><p>Speak to the elder to trigger a raider attack. Defeat every raider to defend the village, earn XP and receive an iron sword. Level up, craft supplies and keep exploring. Wounds can bleed until bandaged, and untreated river water can make you ill. I opens inventory, C crafting, F uses food or medicine, M field notes, SHIFT sprints and ESC pauses.</p><button onclick="location.reload()">BACK</button>'};
+$('invclose').onclick=()=>$('inventory').style.display='none';$('craftclose').onclick=()=>$('crafting').style.display='none';$('mapclose').onclick=()=>$('mapPanel').style.display='none';
+$('resume').onclick=()=>{if(state==='paused'){state='play';$('pause').style.display='none';last=performance.now();startLoop()}};
+$('save').onclick=save;
+$('tomenu').onclick=()=>{if(document.pointerLockElement===c)document.exitPointerLock();save();state='menu';$('pause').style.display='none';$('menu').style.display='flex';$('resume').style.display='block';$('continue').disabled=!localStorage.getItem('lastWalkWildlands')};
+$('continue').disabled=!localStorage.getItem('lastWalkWildlands');
+$('new').disabled=false;
+</script>
+</div>
+</body>
+</html>
